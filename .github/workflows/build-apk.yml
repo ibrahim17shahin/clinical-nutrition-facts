@@ -43,6 +43,9 @@ jobs:
         run: flutter analyze
         continue-on-error: true
 
+      - name: Remove local Java path (laptop only)
+        run: sed -i '/^org.gradle.java.home/d' android/gradle.properties
+
       - name: Build APK
         run: flutter build apk --${{ github.event.inputs.build_type }}
 
