@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/calculation_provider.dart';
-import '../widgets/input_card.dart';
-import '../widgets/custom_textfield.dart';
 import '../widgets/result_card.dart';
 import '../widgets/action_buttons.dart';
 import '../widgets/configuration_card.dart';
+import '../widgets/measurements_card.dart';
+import '../widgets/patient_info_card.dart';
 import '../providers/database_provider.dart';
 import '../screens/database_screen.dart';
+import '../screens/report_dialog.dart';
 import '../models/patient_record.dart';
-import '../services/pdf_service.dart';
-import '../services/creative_pdf_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -38,7 +37,7 @@ class HomeScreenState extends State<HomeScreen> {
       // The date is pre-filled without typing, so onChanged never fires —
       // push the visible value into the provider explicitly.
       Provider.of<CalculationProvider>(context, listen: false)
-          .updateField('date', dateController.text);
+          .setDate(dateController.text);
       _initializeProviders();
     });
   }
@@ -90,7 +89,7 @@ class HomeScreenState extends State<HomeScreen> {
   /// provider (programmatic pre-fill, reset, etc.).
   void _syncDateField(CalculationProvider calcProvider) {
     if (calcProvider.patient.date != dateController.text) {
-      calcProvider.updateField('date', dateController.text);
+      calcProvider.setDate(dateController.text);
     }
   }
 
@@ -257,16 +256,7 @@ class HomeScreenState extends State<HomeScreen> {
     heightController.text = patient.height.toString();
     ageController.text = patient.age.toString();
 
-    calcProvider.updateField('name', patient.name);
-    calcProvider.updateField('patientNumber', patient.patientNumber);
-    calcProvider.updateField('date', date);
-    calcProvider.updateField('comments', patient.comments);
-    calcProvider.updateField('weight', patient.weight.toString());
-    calcProvider.updateField('height', patient.height.toString());
-    calcProvider.updateField('age', patient.age.toString());
-    calcProvider.updateField('gender', patient.gender);
-    calcProvider.updateField('stressFactor', patient.stressFactor.toString());
-    calcProvider.updateField('activityFactor', patient.activityFactor.toString());
+    calcProvider.loadPatient(patient, date: date);
 
     calcProvider.calculateNutrition();
   }
@@ -277,132 +267,11 @@ class HomeScreenState extends State<HomeScreen> {
     patientNumberController.clear();
     dateController.text = _getCurrentDate();
     // reset() emptied the date in the provider; re-sync the pre-filled value.
-    calcProvider.updateField('date', dateController.text);
+    calcProvider.setDate(dateController.text);
     commentsController.clear();
     weightController.clear();
     heightController.clear();
     ageController.clear();
-  }
-
-  void _showPrintDialog(BuildContext context) {
-    final provider = Provider.of<CalculationProvider>(context, listen: false);
-
-    if (!provider.isCalculated || provider.results == null) {
-      _showSnackBar(context, 'Please calculate nutrition first!', Colors.red);
-      return;
-    }
-
-    // Capture the screen context: the dialog's own context is deactivated as
-    // soon as the dialog pops, so PDF generation must not use it.
-    final screenContext = context;
-    bool creative = false;
-    showDialog(
-      context: context,
-      builder: (BuildContext dialogCtx) {
-        return StatefulBuilder(
-          builder: (context, setInner) {
-            return AlertDialog(
-              title: const Text('Report Options'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Design / التصميم', style: TextStyle(fontWeight: FontWeight.bold)),
-                  RadioListTile<bool>(
-                    title: const Text('Classic (original)'),
-                    value: false,
-                    groupValue: creative,
-                    activeColor: Colors.green,
-                    onChanged: (v) => setInner(() => creative = v ?? false),
-                  ),
-                  RadioListTile<bool>(
-                    title: const Text('Creative (modern)'),
-                    value: true,
-                    groupValue: creative,
-                    activeColor: Colors.green,
-                    onChanged: (v) => setInner(() => creative = v ?? true),
-                  ),
-                  const Divider(),
-                  const Text('Language / اللغة', style: TextStyle(fontWeight: FontWeight.bold)),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      TextButton(
-                        onPressed: () async {
-                          Navigator.of(dialogCtx).pop();
-                          await _generatePdf(screenContext, false, creative);
-                        },
-                        child: const Text('English'),
-                      ),
-                      TextButton(
-                        onPressed: () async {
-                          Navigator.of(dialogCtx).pop();
-                          await _generatePdf(screenContext, true, creative);
-                        },
-                        child: const Text('العربية'),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Future<void> _generatePdf(BuildContext context, bool isArabic, [bool creative = false]) async {
-    final provider = Provider.of<CalculationProvider>(context, listen: false);
-
-    try {
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (BuildContext context) {
-          return const AlertDialog(
-            content: Row(
-              children: [
-                CircularProgressIndicator(),
-                SizedBox(width: 16),
-                Text('Generating PDF...'),
-              ],
-            ),
-          );
-        },
-      );
-
-      if (creative) {
-        await CreativePdfService.generateAndPrintPDF(
-          patient: provider.patient,
-          results: provider.results!,
-          isArabic: isArabic,
-        );
-      } else {
-        await PdfService.generateAndPrintPDF(
-          patient: provider.patient,
-          results: provider.results!,
-          isArabic: isArabic,
-        );
-      }
-      if (!mounted) return;
-
-      if (!context.mounted) return;
-      if (Navigator.canPop(context)) {
-        Navigator.of(context).pop();
-      }
-      if (!context.mounted) return;
-      _showSnackBar(context, 'PDF generated successfully!', Colors.green);
-
-    } catch (e) {
-      if (!mounted) return;
-      if (!context.mounted) return;
-      if (Navigator.canPop(context)) {
-        Navigator.of(context).pop();
-      }
-      if (!context.mounted) return;
-      _showSnackBar(context, 'Failed to generate PDF: $e', Colors.red);
-    }
   }
 
   void _showSnackBar(BuildContext context, String message, Color color) {
@@ -537,88 +406,19 @@ class HomeScreenState extends State<HomeScreen> {
 
                 const SizedBox(height: 16),
 
-                InputCard(
-                  title: 'Patient Information',
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: CustomTextField(
-                            hintText: 'Patient Name',
-                            controller: nameController,
-                            onChanged: (value) => calcProvider.updateField('name', value),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: CustomTextField(
-                            hintText: 'Patient No',
-                            controller: patientNumberController,
-                            keyboardType: TextInputType.number,
-                            onChanged: (value) => calcProvider.updateField('patientNumber', value),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: CustomTextField(
-                            hintText: 'Date',
-                            controller: dateController,
-                            onChanged: (value) => calcProvider.updateField('date', value),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: CustomTextField(
-                            hintText: 'Comments',
-                            controller: commentsController,
-                            onChanged: (value) => calcProvider.updateField('comments', value),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                PatientInfoCard(
+                  nameController: nameController,
+                  patientNumberController: patientNumberController,
+                  dateController: dateController,
+                  commentsController: commentsController,
                 ),
 
                 const SizedBox(height: 16),
 
-                InputCard(
-                  title: 'Body Measurements',
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: CustomTextField(
-                            hintText: 'Weight (kg)',
-                            controller: weightController,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            onChanged: (value) => calcProvider.updateField('weight', value),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: CustomTextField(
-                            hintText: 'Height (cm)',
-                            controller: heightController,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            onChanged: (value) => calcProvider.updateField('height', value),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: CustomTextField(
-                            hintText: 'Age',
-                            controller: ageController,
-                            keyboardType: TextInputType.number,
-                            onChanged: (value) => calcProvider.updateField('age', value),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                MeasurementsCard(
+                  weightController: weightController,
+                  heightController: heightController,
+                  ageController: ageController,
                 ),
 
                 const SizedBox(height: 16),
@@ -643,7 +443,7 @@ class HomeScreenState extends State<HomeScreen> {
                       MaterialPageRoute(builder: (context) => const DatabaseScreen()),
                     );
                   },
-                  onPrint: () => _showPrintDialog(context),
+                  onPrint: () => ReportDialog.show(context),
                 ),
 
                 const SizedBox(height: 16),

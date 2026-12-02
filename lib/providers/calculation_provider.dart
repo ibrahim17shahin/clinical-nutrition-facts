@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/patient_model.dart';
+import '../models/patient_record.dart';
 import '../models/nutrition_result.dart';
 import '../services/calculator_service.dart';
 
@@ -24,40 +25,59 @@ class CalculationProvider with ChangeNotifier {
   NutritionResult? get results => _results;
   bool get isCalculated => _isCalculated;
 
-  void updateField(String field, dynamic value) {
-    switch (field) {
-      case 'name':
-        _patient = _patient.copyWith(name: value);
-        break;
-      case 'patientNumber':
-        _patient = _patient.copyWith(patientNumber: value);
-        break;
-      case 'date':
-        _patient = _patient.copyWith(date: value);
-        break;
-      case 'comments':
-        _patient = _patient.copyWith(comments: value);
-        break;
-      case 'weight':
-        _patient = _patient.copyWith(weight: double.tryParse(value) ?? 0);
-        break;
-      case 'height':
-        _patient = _patient.copyWith(height: double.tryParse(value) ?? 0);
-        break;
-      case 'age':
-        _patient = _patient.copyWith(age: int.tryParse(value) ?? 0);
-        break;
-      case 'gender':
-        _patient = _patient.copyWith(gender: value);
-        break;
-      case 'stressFactor':
-        _patient = _patient.copyWith(stressFactor: value is double ? value : double.tryParse(value) ?? 1.2);
-        break;
-      case 'activityFactor':
-        _patient = _patient.copyWith(activityFactor: value is double ? value : double.tryParse(value) ?? 1.2);
-        break;
-    }
+  /// Replace the working record (single notify at the end).
+  void _set(PatientModel next) {
+    _patient = next;
     notifyListeners();
+  }
+
+  // ---------------------------------------------------------------------
+  // Typed field setters — compile-time safe, one notify per change.
+  // ---------------------------------------------------------------------
+
+  void setName(String value) => _set(_patient.copyWith(name: value));
+
+  void setPatientNumber(String value) =>
+      _set(_patient.copyWith(patientNumber: value));
+
+  void setDate(String value) => _set(_patient.copyWith(date: value));
+
+  void setComments(String value) => _set(_patient.copyWith(comments: value));
+
+  void setWeight(String value) =>
+      _set(_patient.copyWith(weight: double.tryParse(value) ?? 0));
+
+  void setHeight(String value) =>
+      _set(_patient.copyWith(height: double.tryParse(value) ?? 0));
+
+  void setAge(String value) =>
+      _set(_patient.copyWith(age: int.tryParse(value) ?? 0));
+
+  void setGender(String value) => _set(_patient.copyWith(gender: value));
+
+  void setStressFactor(double value) =>
+      _set(_patient.copyWith(stressFactor: value));
+
+  void setActivityFactor(double value) =>
+      _set(_patient.copyWith(activityFactor: value));
+
+  /// Load a stored record into the form. [date] overrides the record's own
+  /// date (used to heal records saved before the date-sync fix).
+  void loadPatient(PatientRecord record, {String? date}) {
+    _set(
+      _patient.copyWith(
+        name: record.name,
+        patientNumber: record.patientNumber,
+        date: date ?? record.date,
+        comments: record.comments,
+        weight: record.weight,
+        height: record.height,
+        age: record.age,
+        gender: record.gender,
+        stressFactor: record.stressFactor,
+        activityFactor: record.activityFactor,
+      ),
+    );
   }
 
   void calculateNutrition() {

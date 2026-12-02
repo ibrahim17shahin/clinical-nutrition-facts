@@ -110,16 +110,7 @@ class DatabaseScreenState extends State<DatabaseScreen> {
   }
 
   void _loadPatientToCalculator(PatientRecord patient, CalculationProvider calcProvider) {
-    calcProvider.updateField('name', patient.name);
-    calcProvider.updateField('patientNumber', patient.patientNumber);
-    calcProvider.updateField('date', patient.date);
-    calcProvider.updateField('comments', patient.comments);
-    calcProvider.updateField('weight', patient.weight.toString());
-    calcProvider.updateField('height', patient.height.toString());
-    calcProvider.updateField('age', patient.age.toString());
-    calcProvider.updateField('gender', patient.gender);
-    calcProvider.updateField('stressFactor', patient.stressFactor.toString());
-    calcProvider.updateField('activityFactor', patient.activityFactor.toString());
+    calcProvider.loadPatient(patient);
 
     try {
       calcProvider.calculateNutrition();
