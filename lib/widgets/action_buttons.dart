@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -50,17 +51,15 @@ class ActionButtons extends StatelessWidget {
             Row(
               children: [
                 Expanded(
+                  child: _buildActionButton('Calculate', Colors.green, onCalculate),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
                   child: _buildActionButton('Save', Colors.green, onSave),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: _buildActionButton('New', Colors.blue, onNew),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _buildActionButton('Exit', Colors.red, () {
-                    _showExitDialog(context);
-                  }),
                 ),
               ],
             ),
@@ -75,6 +74,12 @@ class ActionButtons extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: _buildActionButton('Update', Colors.blue, onUpdate),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _buildActionButton('Exit', Colors.red, () {
+                    _showExitDialog(context);
+                  }),
                 ),
               ],
             ),
@@ -139,7 +144,11 @@ class ActionButtons extends StatelessWidget {
             TextButton(
               onPressed: () {
                 Navigator.of(context).pop();
-                SystemNavigator.pop();
+                // SystemNavigator.pop() is a no-op on web and can leave the
+                // user on a blank tab, so only close the app on native.
+                if (!kIsWeb) {
+                  SystemNavigator.pop();
+                }
               },
               child: const Text('OK'),
             ),

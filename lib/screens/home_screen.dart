@@ -448,35 +448,6 @@ class HomeScreenState extends State<HomeScreen> {
 
                 const SizedBox(height: 16),
 
-                SizedBox(
-                  width: double.infinity,
-                  height: 56,
-                  child: ElevatedButton.icon(
-                    icon: const Icon(Icons.calculate),
-                    label: const Text(
-                      'Calculate Nutrition',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                    ),
-                    onPressed: () {
-                      try {
-                        calcProvider.calculateNutrition();
-                        _showSnackBar(context, 'Calculation completed successfully!', Colors.green);
-                      } catch (e) {
-                        _showSnackBar(context, e.toString(), Colors.red);
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
                 if (calcProvider.isCalculated && calcProvider.results != null)
                   ResultCard(results: calcProvider.results!),
               ],
