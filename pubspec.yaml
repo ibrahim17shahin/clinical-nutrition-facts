@@ -1,0 +1,46 @@
+name: nutritionfactsflutter1
+description: Nutrition Facts - Cross Platform App
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.2
+  provider: ^6.0.5
+  pdf: ^3.10.4
+  printing: ^5.10.2
+  intl: ^0.20.2
+  path_provider: ^2.1.1
+  # Cross-platform database solutions
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+  shared_preferences: ^2.2.2
+  share_plus: ^13.3.1
+  universal_html: ^2.2.1
+  supabase_flutter: ^2.18.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^2.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - lib/assets/images/logo4.png
+    - lib/assets/fonts/NotoNaskhArabic-Regular.ttf
+
+
+  fonts:
+    - family: NotoNaskhArabic
+      fonts:
+        - asset: lib/assets/fonts/NotoNaskhArabic-Regular.ttf
+    - family: Roboto
+      fonts:
+        - asset: lib/assets/fonts/Roboto-Regular.ttf
