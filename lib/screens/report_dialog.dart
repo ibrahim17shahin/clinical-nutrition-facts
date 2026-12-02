@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/calculation_provider.dart';
 import '../services/creative_pdf_service.dart';
+import '../services/modern_pdf_service.dart';
 import '../services/pdf_service.dart';
 
 /// Report options dialog (design + language) and PDF generation.
@@ -22,7 +23,7 @@ class ReportDialog {
     // Capture the screen context: the dialog's own context is deactivated as
     // soon as the dialog pops, so PDF generation must not use it.
     final screenContext = context;
-    var creative = false;
+    var design = 0; // 0 = classic, 1 = creative, 2 = modern
 
     showDialog(
       context: context,
@@ -39,19 +40,26 @@ class ReportDialog {
                     'Design / التصميم',
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
-                  RadioListTile<bool>(
+                  RadioListTile<int>(
                     title: const Text('Classic (original)'),
-                    value: false,
-                    groupValue: creative,
+                    value: 0,
+                    groupValue: design,
                     activeColor: Colors.green,
-                    onChanged: (v) => setInner(() => creative = v ?? false),
+                    onChanged: (v) => setInner(() => design = v ?? 0),
                   ),
-                  RadioListTile<bool>(
+                  RadioListTile<int>(
                     title: const Text('Creative (modern)'),
-                    value: true,
-                    groupValue: creative,
+                    value: 1,
+                    groupValue: design,
                     activeColor: Colors.green,
-                    onChanged: (v) => setInner(() => creative = v ?? true),
+                    onChanged: (v) => setInner(() => design = v ?? 1),
+                  ),
+                  RadioListTile<int>(
+                    title: const Text('Modern (InBody style)'),
+                    value: 2,
+                    groupValue: design,
+                    activeColor: Colors.green,
+                    onChanged: (v) => setInner(() => design = v ?? 2),
                   ),
                   const Divider(),
                   const Text(
@@ -67,7 +75,7 @@ class ReportDialog {
                           await generate(
                             screenContext,
                             isArabic: false,
-                            creative: creative,
+                            design: design,
                           );
                         },
                         child: const Text('English'),
@@ -78,7 +86,7 @@ class ReportDialog {
                           await generate(
                             screenContext,
                             isArabic: true,
-                            creative: creative,
+                            design: design,
                           );
                         },
                         child: const Text('العربية'),
@@ -98,7 +106,7 @@ class ReportDialog {
   static Future<void> generate(
     BuildContext context, {
     required bool isArabic,
-    required bool creative,
+    required int design,
   }) async {
     final provider = Provider.of<CalculationProvider>(context, listen: false);
     if (provider.results == null) {
@@ -123,7 +131,13 @@ class ReportDialog {
         },
       );
 
-      if (creative) {
+      if (design == 2) {
+        await ModernPdfService.generateAndPrintPDF(
+          patient: provider.patient,
+          results: provider.results!,
+          isArabic: isArabic,
+        );
+      } else if (design == 1) {
         await CreativePdfService.generateAndPrintPDF(
           patient: provider.patient,
           results: provider.results!,
